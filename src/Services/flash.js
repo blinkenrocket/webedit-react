@@ -7,6 +7,7 @@ import type { Map } from 'immutable';
 
 var transferActive = 0;
 var audioCtx: AudioContext = createAudioContext(48000);
+var audioSilence: AudioContext = createAudioContext(48000);
 
 export default function transfer(animations: Map<string, Animation>) {
   if (transferActive === 1) {
@@ -16,6 +17,13 @@ export default function transfer(animations: Map<string, Animation>) {
   transferActive = 1;
   setTimeout(() => (transferActive = 0), 4000);   // iOS workaround!
 
+  // Safari only unlocks audio shortly after a click, and only once this handler
+  // returns. So resume first and encode afterwards.
+  audioSilence.resume();
+  audioCtx.resume().then(() => encodeAndPlay(animations));
+}
+
+function encodeAndPlay(animations: Map<string, Animation>) {
   // get data signals for the legacy firmware
   let modem = new ModemLegacy(animations);
   let data = modem.generateAudio();
@@ -68,7 +76,6 @@ function Float32Concat(first, second) {
 //this improves the reliability of data transmission on some hardware platforms (stabilizing sound gain ?!)
 startSilence();
 function startSilence() {
-  let audioSilence: AudioContext = createAudioContext(48000);
   let emptyArray = _.fill(new Array(48000), 0);
   let buffer = audioSilence.createBuffer(1, emptyArray.length, 48000);
   buffer.getChannelData(0).set(emptyArray);

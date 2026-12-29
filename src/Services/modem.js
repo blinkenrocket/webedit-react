@@ -177,12 +177,12 @@ export default class Modem {
       return [first, second, this.hamming(first, second)];
     }));
 
-    let sound = this.generateSyncSignal(200);
-    const t = {};
+    // collect chunks and flatten once, concat() per byte gets very slow for large animations
+    const chunks = [this.generateSyncSignal(200)];
     this.data.forEach(byte => {
-      sound = sound.concat(this.modemCode(byte));
-      t[byte] = this.modemCode(byte);
+      chunks.push(this.modemCode(byte));
     });
+    const sound = _.flatten(chunks);
     // sound = sound.concat(this.generateSyncSignal(200));
 
     //  the next lines are a workaround because

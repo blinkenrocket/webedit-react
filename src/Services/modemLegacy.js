@@ -138,20 +138,20 @@ export default class ModemLegacy {
       return [first, second, this.hamming(first, second)];
     }));
 
-    let sound = this.generateSyncSignal(1000);
+    // collect chunks and flatten once, concat() per byte gets very slow for large animations
+    const chunks = [this.generateSyncSignal(1000)];
     let count = 0;
-    const t = {};
 
     this.data.forEach(byte => {
-      sound = sound.concat(this.modemCode(byte));
-      t[byte] = this.modemCode(byte);
+      chunks.push(this.modemCode(byte));
       count += 1;
       if (count === 9) {
-        sound = sound.concat(this.generateSyncSignal(4));
+        chunks.push(this.generateSyncSignal(4));
         count = 0;
       }
     });
-    sound = sound.concat(this.generateSyncSignal(4));
+    chunks.push(this.generateSyncSignal(4));
+    const sound = _.flatten(chunks);
 
     //  the next lines are a workaround because
     //    return Float32Array.from(sound);
