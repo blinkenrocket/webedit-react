@@ -178,6 +178,24 @@ export default class Modem {
     }));
 
     let sound = this.generateSyncSignal(200);
+
+    // Work around Android/GrapheneOS audio fade-in:
+    //  - send some warm-up sound that absorbs the fade
+    //    (Actual content doesn't matter, but it must not be too quiet.)
+    //  - then send a short silence so the rocket's ADC modem resets its
+    //    bit/byte alignment before the real frame starts.
+    // The real frame begins 340ms after the warm-up starts
+    // (17 x A5 bytes = ~306ms, then ~34ms of silence).
+    const WARMUP_BYTES = 17;
+    for (let i = 0; i < WARMUP_BYTES; i++) {
+      sound = sound.concat(this.modemCode(STARTCODE1));
+    }
+    // 34ms silence (> ~10ms idle reset threshold in firmware)
+    const GAP_SAMPLES = 1632; // 48000 * 0.034
+    for (let i = 0; i < GAP_SAMPLES; i++) {
+      sound.push(0);
+    }
+
     const t = {};
     this.data.forEach(byte => {
       sound = sound.concat(this.modemCode(byte));
